@@ -5,26 +5,42 @@ import path from 'path';
 import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
+  let resolvedOutDir = path.resolve(__dirname, 'dist');
   return {
     base: './',
     plugins: [
       react(),
       tailwindcss(),
-      // Copies src/assets into dist/ so root-relative URLs like
-      // "/src/assets/images/..." (e.g. generate_image output) still resolve
-      // in production builds. Do not remove.
+      // Copies unbundled static assets into the resolved build output folder (dist or docs)
       {
         name: 'copy-unbundled-src-assets',
         apply: 'build',
+        configResolved(resolvedConfig) {
+          resolvedOutDir = path.resolve(__dirname, resolvedConfig.build.outDir || 'dist');
+        },
         closeBundle(error?: Error): void {
           if (error) {
             return;
           }
-          const distDir = path.resolve(__dirname, 'dist');
           const srcAssets = path.resolve(__dirname, 'src/assets');
-          const distAssets = path.resolve(distDir, 'src/assets');
-          if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
-            fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
+          const outAssets = path.resolve(resolvedOutDir, 'src/assets');
+          if (fs.existsSync(resolvedOutDir) && fs.existsSync(srcAssets)) {
+            fs.cpSync(srcAssets, outAssets, {recursive: true, force: true});
+          }
+          const siteVendorSrc = path.resolve(__dirname, 'site/vendor');
+          const siteVendorOut = path.resolve(resolvedOutDir, 'site/vendor');
+          if (fs.existsSync(resolvedOutDir) && fs.existsSync(siteVendorSrc)) {
+            fs.cpSync(siteVendorSrc, siteVendorOut, {recursive: true, force: true});
+          }
+          const bundleSrc = path.resolve(__dirname, 'site/windows-bundle.js');
+          const bundleOut = path.resolve(resolvedOutDir, 'site/windows-bundle.js');
+          if (fs.existsSync(resolvedOutDir) && fs.existsSync(bundleSrc)) {
+            fs.mkdirSync(path.dirname(bundleOut), {recursive: true});
+            fs.copyFileSync(bundleSrc, bundleOut);
+          }
+          const noJekyllOut = path.resolve(resolvedOutDir, '.nojekyll');
+          if (fs.existsSync(resolvedOutDir)) {
+            fs.writeFileSync(noJekyllOut, '');
           }
         },
       },

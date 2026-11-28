@@ -191,14 +191,13 @@ TomFlow lets you connect both **Google Gemini** and any **OpenAI-compatible endp
 <a id="github-pages-deployment"></a>
 ## GitHub Pages Deployment
 
-This repository is ready to publish as a static open-source website on **GitHub Pages** with **zero backend**:
+The website is built with **pure HTML, CSS, and vanilla JavaScript** (`index.html`, `site/styles.css`, `site/app.js`, and `site/vendor/jszip.min.js`) so it works on **GitHub Pages** in every deployment mode with **zero backend**:
 
-1. Push all files (including `docs/` and `.github/workflows/pages.yml`) to your GitHub **`main`** branch.
-2. Open your repository **Settings → Pages** and select **either**:
-   - **Deploy from a branch** → Branch: **`main`** → Folder: **`/docs`** → **Save** *(instant, zero build wait)*
-   - **OR** **Source: GitHub Actions** *(automatically rebuilds & deploys `./dist` on every push to `main`)*
-
-> **Note:** Do not select `/ (root)` under branch deployment—always choose **`/docs`** (or **GitHub Actions**) so GitHub serves the compiled static bundle instead of uncompiled `.tsx` files.
+1. Push all files to your GitHub **`main`** branch.
+2. Open **Settings → Pages** and pick any option:
+   - **Deploy from a branch** → **`main`** → **`/ (root)`** *(works immediately from plain HTML/CSS/JS)*
+   - **Deploy from a branch** → **`main`** → **`/docs`** *(also prebuilt & ready)*
+   - **Source: GitHub Actions** *(automatically builds and deploys on push)*
 
 ---
 

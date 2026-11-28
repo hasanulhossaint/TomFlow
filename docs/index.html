@@ -4,19 +4,499 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>TomFlow — Windows Bangla Dictation & EXE Builder</title>
-    <meta name="description" content="TomFlow Windows Bangla Push-to-Talk dictation software powered by Google Gemini API with 1-click PyInstaller EXE builder." />
+    <meta
+      name="description"
+      content="TomFlow — A Bangladeshi Product by Md. Hassanul Hossain Tomal. Windows Bangla & Banglish Push-to-Talk dictation software powered by Google Gemini & custom APIs."
+    />
     <meta name="author" content="Md. Hassanul Hossain Tomal" />
     <meta property="og:title" content="TomFlow — Windows Bangla Dictation & EXE Builder" />
-    <meta property="og:description" content="TomFlow Windows Bangla Push-to-Talk dictation software powered by Google Gemini API with 1-click PyInstaller EXE builder." />
+    <meta
+      property="og:description"
+      content="Bangla & Banglish Push-to-Talk desktop software for Windows 10/11. A Bangladeshi Product made by Md. Hassanul Hossain Tomal."
+    />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Bengali:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
-    <script type="module" crossorigin src="./assets/index-Cvx9JPDg.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-BjFgT_Za.css">
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Bengali:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script defer src="./site/vendor/jszip.min.js"></script>
+    <script defer src="./site/windows-bundle.js"></script>
+    <script type="module" crossorigin src="./assets/index-FqVc5kNY.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CmX7P1CR.css">
   </head>
-  <body class="bg-[#111317] text-[#F4F4F6] antialiased">
-    <div id="root"></div>
+  <body>
+    <!-- Top Bar Contract: 3 clean zones separated by gap-8 -->
+    <header class="site-header">
+      <div class="container header-inner">
+        <a href="#overview" class="brand-link font-display">TomFlow</a>
+
+        <nav class="header-nav" aria-label="Primary navigation">
+          <a href="#features">Features</a>
+          <a href="#hud-styles">HUD Styles</a>
+          <a href="#interface">Interface</a>
+          <a href="#build-guide">Build EXE</a>
+          <a href="#source-inspector">Source</a>
+        </nav>
+
+        <div>
+          <button
+            type="button"
+            class="btn btn-primary btn-sm"
+            data-download-zip
+            data-default-label="Download ZIP"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" x2="12" y1="15" y2="3"></line>
+            </svg>
+            <span data-zip-label>Download ZIP</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container main-stack">
+      <!-- 1. Asymmetric Hero Split -->
+      <section id="overview" class="hero-grid">
+        <div class="hero-left">
+          <div>
+            <div class="hero-meta-row">
+              <span class="hero-origin">
+                <svg class="bd-flag" viewBox="0 0 20 12" role="img" aria-label="Flag of Bangladesh">
+                  <rect width="20" height="12" fill="#006A4E"></rect>
+                  <circle cx="9" cy="6" r="3.8" fill="#F42A41"></circle>
+                </svg>
+                <span>A Bangladeshi Product</span>
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>Windows 10 &amp; 11</span>
+              <span aria-hidden="true">·</span>
+              <span>MIT Open Source</span>
+              <span aria-hidden="true">·</span>
+              <span>Zero Voice History</span>
+            </div>
+
+            <h1 class="hero-title font-display">
+              Bangla &amp; Banglish Push-to-Talk for Windows
+            </h1>
+
+            <p class="hero-desc">
+              Speak natural Bangladeshi Bangla or mixed Banglish in any Windows app with
+              <code class="inline-code">Ctrl+Space</code>, or translate directly into polished
+              English with <code class="inline-code">Ctrl+Alt+Space</code>. Built with automatic
+              stutter cleanup, ordered multi-API fallback, compressed MP3 transport, and five
+              selectable floating HUD styles.
+            </p>
+          </div>
+
+          <div>
+            <div class="hero-actions">
+              <button
+                type="button"
+                class="btn btn-primary btn-md"
+                data-download-zip
+                data-default-label="Download TomFlow-Windows.zip"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="7 10 12 15 17 10"></polyline>
+                  <line x1="12" x2="12" y1="15" y2="3"></line>
+                </svg>
+                <span data-zip-label>Download TomFlow-Windows.zip</span>
+              </button>
+
+              <button type="button" id="theme-toggle-btn" class="btn btn-outline">
+                <svg id="theme-icon-sun" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="4"></circle>
+                  <path d="M12 2v2"></path>
+                  <path d="M12 20v2"></path>
+                  <path d="m4.93 4.93 1.41 1.41"></path>
+                  <path d="m17.66 17.66 1.41 1.41"></path>
+                  <path d="M2 12h2"></path>
+                  <path d="M20 12h2"></path>
+                  <path d="m6.34 17.66-1.41 1.41"></path>
+                  <path d="m19.07 4.93-1.41 1.41"></path>
+                </svg>
+                <svg id="theme-icon-moon" style="display:none" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+                </svg>
+                <span id="theme-toggle-label">Light Theme</span>
+              </button>
+            </div>
+
+            <div class="hero-stats">
+              <div>
+                <div class="stat-val font-mono tabular-nums">5 Styles</div>
+                <div class="stat-label">Floating Voice HUD</div>
+              </div>
+              <div>
+                <div class="stat-val font-mono tabular-nums">Multi-API</div>
+                <div class="stat-label">Ordered Backup Chain</div>
+              </div>
+              <div>
+                <div class="stat-val font-mono tabular-nums">0 KB Saved</div>
+                <div class="stat-label">In-Memory Audio Only</div>
+              </div>
+            </div>
+
+            <div class="hero-author-bar">
+              <span>Made by <strong>Md. Hassanul Hossain Tomal</strong></span>
+              <span class="hero-origin" style="font-weight:500">
+                <svg class="bd-flag" viewBox="0 0 20 12" role="img" aria-label="Flag of Bangladesh">
+                  <rect width="20" height="12" fill="#006A4E"></rect>
+                  <circle cx="9" cy="6" r="3.8" fill="#F42A41"></circle>
+                </svg>
+                <span>Built in Bangladesh</span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-right">
+          <div class="hero-media">
+            <img
+              class="media-img"
+              src="./assets/hero_windows_dictation_1795822943905-p5LXKnMb.jpg"
+              alt="TomFlow running on a Windows 11 laptop with Bengali Unicode dictation and floating wave HUD"
+              referrerpolicy="no-referrer"
+              data-fallback-img
+            />
+            <div class="media-fallback" data-img-fallback>
+              <span>TomFlow Windows Desktop Dictation</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Asymmetric Capabilities Bento Grid -->
+      <section id="features" class="section-stack">
+        <div class="section-header">
+          <h2 class="section-title font-display">Built for Fast Everyday Bangla Typing</h2>
+          <p class="section-subtitle">
+            Every capability inside TomFlow runs locally on Windows using your own API keys and zero disk recording logs.
+          </p>
+        </div>
+
+        <div class="bento-grid">
+          <article class="bento-card bento-span-2">
+            <div class="bento-meta font-mono tabular-nums">Ctrl + Space · Hold or Toggle</div>
+            <h3 class="bento-title font-display">01. Bangla, Banglish &amp; Smart Auto-Polish</h3>
+            <p class="bento-detail">
+              Speak natural Bangladeshi Bangla or mixed Banglish in Messenger, Chrome, Docs, or Word. Smart Auto-Polish removes repeated phrases, stutters, and fillers (হুঁ, হ্যাঁ, ও, তারপরে), applies natural দাঁড়ি-কমা punctuation, and formats digits in Bengali (১২৩) or English (123).
+            </p>
+          </article>
+
+          <article class="bento-card">
+            <div class="bento-meta font-mono tabular-nums">Ctrl + Alt + Space</div>
+            <h3 class="bento-title font-display">02. Bangla to Polished English</h3>
+            <p class="bento-detail">
+              Speak conversational Bangla and paste fluent, natural English at your cursor—cleaning repetitions and self-corrections before translation.
+            </p>
+          </article>
+
+          <article class="bento-card bento-span-2">
+            <div class="bento-meta font-mono tabular-nums">Gemini + Custom OpenAI Gateways</div>
+            <h3 class="bento-title font-display">03. Multi-API Profiles &amp; Ordered Fallback Chain</h3>
+            <p class="bento-detail">
+              Save Official Google Gemini alongside any OpenAI-compatible provider (OpenRouter, Newmesh, Groq) using custom Endpoint URL + Secret Key. TomFlow auto-scans available models for 1-click selection, lets you reorder profile priority, and cascades automatically from primary to backup #2, #3, and beyond if a rate limit or timeout hits.
+            </p>
+          </article>
+
+          <article class="bento-card">
+            <div class="bento-meta font-mono tabular-nums">~84% Smaller Upload</div>
+            <h3 class="bento-title font-display">04. Compressed MP3 Fast Pipeline</h3>
+            <p class="bento-detail">
+              Compacts long pauses and encodes speech in RAM to 40 kbps mono MP3 with pre-warmed persistent connections for rapid responses.
+            </p>
+          </article>
+
+          <article class="bento-card">
+            <div class="bento-meta font-mono tabular-nums">Esc to Cancel · WS_EX_NOACTIVATE</div>
+            <h3 class="bento-title font-display">05. 5 Floating HUD Styles &amp; Tray Control</h3>
+            <p class="bento-detail">
+              Pick Capsule Wave, Glowing Orb, Fluid Ribbon, Mirrored Equalizer, or Dot Matrix—positioned Bottom-Center, Top-Center, or Near Cursor without stealing window focus.
+            </p>
+          </article>
+
+          <article class="bento-card bento-span-2">
+            <div class="bento-meta font-mono tabular-nums">Local RAM Only · Open Source MIT</div>
+            <h3 class="bento-title font-display">06. Zero Voice History &amp; Windows DPAPI Security</h3>
+            <p class="bento-detail">
+              No audio files, transcripts, or history database are ever written to disk. API keys are encrypted locally using Windows CryptProtectData (DPAPI), custom accent vocabulary stays in local JSON, and your previous clipboard text is restored right after pasting.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <!-- 3. Interactive Floating HUD Styles Studio -->
+      <section id="hud-styles" class="section-stack">
+        <div class="section-header">
+          <h2 class="section-title font-display">Five Selectable Floating Voice-Reactive HUD Styles</h2>
+          <p class="section-subtitle">
+            Pick the overlay style that fits your desktop workflow. Preview each style and state live below before selecting it inside TomFlow Settings or the Windows System Tray.
+          </p>
+        </div>
+
+        <div class="hud-studio">
+          <div class="hud-controls">
+            <div>
+              <div class="control-label">Select HUD Style</div>
+              <div id="hud-style-list" class="hud-style-list"></div>
+            </div>
+
+            <div class="hud-state-grid">
+              <div class="control-label">Simulate Overlay State</div>
+              <div id="hud-state-btns" class="state-btns"></div>
+            </div>
+          </div>
+
+          <div class="hud-stage-wrap">
+            <div class="hud-stage-top">
+              <span id="hud-stage-caption">Voice-reactive listening · Ctrl+Space</span>
+              <span id="hud-stage-meta" class="font-mono tabular-nums">Capsule Wave · 116 × 32 px</span>
+            </div>
+
+            <div class="hud-stage-box">
+              <div id="hud-widget-host" class="hud-widget capsule_wave"></div>
+              <div class="hud-sample-preview">
+                <div class="hud-sample-label font-mono">Simulated Cursor Output</div>
+                <div id="hud-sample-text">আমি এখন অফিসে যাচ্ছি, পৌঁছে তোমাকে কল দিচ্ছি।</div>
+              </div>
+            </div>
+
+            <div class="hud-stage-foot">
+              <span>Positions: Bottom-Center · Top-Center · Near Cursor</span>
+              <span>Text-free overlay · Zero focus stealing</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Main Control Window & Software Interface Gallery -->
+      <section id="interface" class="section-stack">
+        <div class="section-header">
+          <h2 class="section-title font-display">Main Control Window &amp; Desktop Interface</h2>
+          <p class="section-subtitle">
+            Designed with PySide6 Fusion dark and light themes, crisp Bengali typography, responsive window scaling, and instant hotkey capture.
+          </p>
+        </div>
+
+        <div class="gallery-grid">
+          <article class="gallery-card">
+            <div class="gallery-media">
+              <img
+                class="media-img"
+                src="./assets/tomflow_desktop_ui_1795631365801-DVcK5CSk.jpg"
+                alt="TomFlow Windows Main Control Window with Dictation, Hotkeys, Dictionary, and Settings views"
+                referrerpolicy="no-referrer"
+                data-fallback-img
+              />
+              <div class="media-fallback" data-img-fallback><span>Main Control Window</span></div>
+            </div>
+            <div class="gallery-body">
+              <div class="gallery-head">
+                <h3 class="gallery-title font-display">Main Control Window</h3>
+                <span class="gallery-meta">Obsidian &amp; Light · Zero History</span>
+              </div>
+              <p class="gallery-caption">
+                Four focused desktop views (Dictation, Hotkeys, Dictionary, Settings) styled with Fusion dark/light palettes, Win32 dark titlebar integration, and responsive DPI scaling.
+              </p>
+            </div>
+          </article>
+
+          <article class="gallery-card">
+            <div class="gallery-media">
+              <img
+                class="media-img"
+                src="./assets/ui_hud_styles_sheet_1795822945695-CAqRvElV.jpg"
+                alt="Five selectable voice-reactive floating HUD styles in TomFlow"
+                referrerpolicy="no-referrer"
+                data-fallback-img
+              />
+              <div class="media-fallback" data-img-fallback><span>5 Selectable Floating HUD Styles</span></div>
+            </div>
+            <div class="gallery-body">
+              <div class="gallery-head">
+                <h3 class="gallery-title font-display">5 Selectable Floating HUD Styles</h3>
+                <span class="gallery-meta">60 FPS Voice-Reactive · Text-Free</span>
+              </div>
+              <p class="gallery-caption">
+                Switch between Minimal Capsule Wave, Compact Glowing Orb, Fluid Ribbon Waveform, Mirrored Center Equalizer, and Micro LED Dot Matrix directly from Settings or System Tray.
+              </p>
+            </div>
+          </article>
+
+          <article class="gallery-card">
+            <div class="gallery-media">
+              <img
+                class="media-img"
+                src="./assets/tomflow_floating_hud_1795631368352-CCFPU3D2.jpg"
+                alt="TomFlow compact floating wave HUD positioned cleanly above Windows taskbar"
+                referrerpolicy="no-referrer"
+                data-fallback-img
+              />
+              <div class="media-fallback" data-img-fallback><span>Non-Intrusive Desktop Overlay</span></div>
+            </div>
+            <div class="gallery-body">
+              <div class="gallery-head">
+                <h3 class="gallery-title font-display">Non-Intrusive Desktop Overlay</h3>
+                <span class="gallery-meta">Win32 WS_EX_NOACTIVATE</span>
+              </div>
+              <p class="gallery-caption">
+                Renders cleanly above your active browser, chat window, or editor without taking keyboard focus away from your cursor.
+              </p>
+            </div>
+          </article>
+
+          <article class="gallery-card">
+            <div class="gallery-media">
+              <img
+                class="media-img"
+                src="./assets/hero_windows_dictation_1795822943905-p5LXKnMb.jpg"
+                alt="Bangla and Banglish push-to-talk dictation workflow inside a Windows messaging app"
+                referrerpolicy="no-referrer"
+                data-fallback-img
+              />
+              <div class="media-fallback" data-img-fallback><span>Direct Cursor Unicode Paste</span></div>
+            </div>
+            <div class="gallery-body">
+              <div class="gallery-head">
+                <h3 class="gallery-title font-display">Direct Cursor Unicode Paste</h3>
+                <span class="gallery-meta">Clipboard-Safe Ctrl+V</span>
+              </div>
+              <p class="gallery-caption">
+                Pastes clean Bengali Unicode and mixed Banglish right where your cursor sits, then restores whatever you previously copied.
+              </p>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- 5. Compile EXE & GitHub Pages Guide -->
+      <section id="build-guide" class="section-stack">
+        <div class="section-header">
+          <h2 class="section-title font-display">Compile TomFlow.exe &amp; Publish on GitHub</h2>
+          <p class="section-subtitle">
+            Every source file is open source under the MIT License. Build your Windows executable in three steps or host this static site directly on GitHub Pages.
+          </p>
+        </div>
+
+        <div class="steps-grid">
+          <div class="step-card">
+            <div class="step-kicker font-mono tabular-nums">Step 01</div>
+            <h3 class="step-title font-display">Download &amp; Extract TomFlow-Windows.zip</h3>
+            <p class="step-body">
+              Click Download Windows ZIP to generate the full Windows source package directly in your browser and extract it to any folder on Windows 10 or 11.
+            </p>
+          </div>
+          <div class="step-card">
+            <div class="step-kicker font-mono tabular-nums">Step 02</div>
+            <h3 class="step-title font-display">Install Python 3.10+ &amp; Run build_exe.bat</h3>
+            <p class="step-body">
+              Ensure Python 3.10+ is installed with Add Python to PATH checked, then double-click build_exe.bat to compile a standalone dist\TomFlow.exe.
+            </p>
+          </div>
+          <div class="step-card">
+            <div class="step-kicker font-mono tabular-nums">Step 03</div>
+            <h3 class="step-title font-display">Add Gemini or Custom API &amp; Dictate</h3>
+            <p class="step-body">
+              Open Settings inside TomFlow, add Google Gemini or a custom Endpoint URL + Secret Key, click Save &amp; Scan Models, choose your HUD style, and speak anywhere.
+            </p>
+          </div>
+        </div>
+
+        <div class="gh-banner">
+          <div class="gh-banner-copy">
+            <h3 class="step-title font-display">GitHub Pages Static Deployment Ready</h3>
+            <p class="step-body">
+              Built with pure HTML, CSS, and vanilla JavaScript. Push to <code class="inline-code">main</code> and select either <code class="inline-code">/ (root)</code>, <code class="inline-code">/docs</code>, or GitHub Actions in Pages settings—everything runs 100% client-side with zero backend server required.
+            </p>
+          </div>
+          <button
+            type="button"
+            class="btn btn-outline"
+            data-download-zip
+            data-default-label="Download Source ZIP"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" x2="12" y1="15" y2="3"></line>
+            </svg>
+            <span data-zip-label>Download Source ZIP</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 6. Open-Source Windows Code Inspector -->
+      <section id="source-inspector" class="section-stack" style="gap:1rem">
+        <div>
+          <h2 class="section-title font-display" style="font-size:1.25rem">Windows Package Source Files</h2>
+          <div id="bundle-summary" class="hero-meta-row tabular-nums" style="margin-top:0.25rem">
+            12 files · Bundled inside TomFlow-Windows.zip
+          </div>
+        </div>
+
+        <div id="bundle-error" class="error-banner" hidden></div>
+
+        <div class="inspector-box">
+          <aside id="file-list" class="inspector-sidebar"></aside>
+
+          <div class="inspector-pane">
+            <div class="inspector-head">
+              <div class="inspector-meta">
+                <span id="active-file-path" class="inspector-filename font-mono">tomflow_windows/build_exe.bat</span>
+                <span aria-hidden="true">·</span>
+                <span id="active-file-lines" class="font-mono tabular-nums">0 lines</span>
+                <span aria-hidden="true">·</span>
+                <span id="active-file-size" class="font-mono tabular-nums">0 KB</span>
+              </div>
+
+              <button type="button" id="copy-code-btn" class="btn btn-outline" style="padding:0.375rem 0.75rem">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect>
+                  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path>
+                </svg>
+                <span id="copy-code-label">Copy</span>
+              </button>
+            </div>
+
+            <pre class="code-view font-mono"><code id="source-code-body"></code></pre>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div class="footer-left">
+          <span class="font-display" style="font-weight:600;color:var(--text)">TomFlow</span>
+          <span aria-hidden="true">·</span>
+          <span class="hero-origin">
+            <svg class="bd-flag" viewBox="0 0 20 12" role="img" aria-label="Flag of Bangladesh">
+              <rect width="20" height="12" fill="#006A4E"></rect>
+              <circle cx="9" cy="6" r="3.8" fill="#F42A41"></circle>
+            </svg>
+            <span>A Bangladeshi Product</span>
+          </span>
+          <span aria-hidden="true">·</span>
+          <span>Made by Md. Hassanul Hossain Tomal</span>
+          <span aria-hidden="true">·</span>
+          <span>MIT Open Source</span>
+        </div>
+
+        <div class="footer-links">
+          <a href="#features">Features</a>
+          <a href="#hud-styles">HUD Styles</a>
+          <a href="#interface">Interface</a>
+          <a href="#build-guide">Build EXE</a>
+          <a href="#source-inspector">Source</a>
+        </div>
+      </div>
+    </footer>
   </body>
 </html>
