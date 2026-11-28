@@ -112,11 +112,28 @@ pre,
 }
 
 .brand-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
   font-size: 1.125rem;
   font-weight: 700;
   letter-spacing: -0.02em;
   white-space: nowrap;
   flex-shrink: 0;
+}
+
+.brand-mark {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  display: block;
+}
+
+.brand-mark-sm {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  display: block;
 }
 
 .header-nav {

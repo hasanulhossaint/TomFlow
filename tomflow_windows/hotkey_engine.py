@@ -133,11 +133,13 @@ class HotkeyEngine:
         on_stop: Callable[[], None],
         on_cancel: Callable[[], None],
         on_recorded_combo: Callable[[str], None] | None = None,
+        is_busy_cb: Callable[[], bool] | None = None,
     ) -> None:
         self._on_start = on_start
         self._on_stop = on_stop
         self._on_cancel = on_cancel
         self._on_recorded_combo = on_recorded_combo
+        self._is_busy_cb = is_busy_cb or (lambda: False)
 
         self._lock = threading.Lock()
         self._pressed: set[str] = set()
@@ -247,14 +249,15 @@ class HotkeyEngine:
             if self._paused:
                 return
 
-            # Esc mid-speech cancel
-            if name == "esc" and self._active_session is not None:
-                self._active_session = None
-                self._active_combo = frozenset()
-                self._toggle_latch = False
-                action_to_run = self._on_cancel
-                threading.Thread(target=action_to_run, daemon=True).start()
-                return
+            # Esc mid-speech or mid-processing cancel
+            if name == "esc" and not self._capture_mode:
+                if self._active_session is not None or self._is_busy_cb():
+                    self._active_session = None
+                    self._active_combo = frozenset()
+                    self._toggle_latch = False
+                    action_to_run = self._on_cancel
+                    threading.Thread(target=action_to_run, daemon=True).start()
+                    return
 
             if not is_new_press:
                 return

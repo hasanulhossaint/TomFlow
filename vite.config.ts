@@ -38,6 +38,12 @@ export default defineConfig(() => {
             fs.mkdirSync(path.dirname(bundleOut), {recursive: true});
             fs.copyFileSync(bundleSrc, bundleOut);
           }
+          const logoSrc = path.resolve(__dirname, 'site/logo.svg');
+          const logoOut = path.resolve(resolvedOutDir, 'site/logo.svg');
+          if (fs.existsSync(resolvedOutDir) && fs.existsSync(logoSrc)) {
+            fs.mkdirSync(path.dirname(logoOut), {recursive: true});
+            fs.copyFileSync(logoSrc, logoOut);
+          }
           const noJekyllOut = path.resolve(resolvedOutDir, '.nojekyll');
           if (fs.existsSync(resolvedOutDir)) {
             fs.writeFileSync(noJekyllOut, '');

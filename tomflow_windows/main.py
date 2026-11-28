@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 import sys
 import threading
 import time
@@ -10,7 +11,14 @@ from PySide6.QtGui import QAction, QActionGroup, QGuiApplication, QIcon
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 
-from audio_engine import AudioRecorder, list_input_devices, play_soft_cue
+from audio_engine import (
+    AudioRecorder,
+    SAMPLE_RATE,
+    encode_pcm_to_mp3,
+    encode_pcm_to_wav,
+    list_input_devices,
+    play_soft_cue,
+)
 from config_store import ApiProfile, TomFlowConfig, load_config, save_config, set_windows_autostart
 from gemini_engine import scan_profile_models, transcribe_audio_bytes, warm_up_active_clients
 from hotkey_engine import HotkeyEngine, paste_text_at_cursor
@@ -28,8 +36,9 @@ class AppBridge(QObject):
     hotkey_cancel = Signal()
     hotkey_captured = Signal(str, str)
     audio_level = Signal(float)
-    transcription_done = Signal(str, bool, str)  # (text, used_fallback, provider_name)
-    transcription_error = Signal(str)
+    transcription_done = Signal(int, str, bool, str, int)  # (seq, text, used_fallback, provider_name, latency_ms)
+    transcription_empty = Signal(int)
+    transcription_error = Signal(int, str)
     profile_scanned = Signal(object, bool, str, list, str, str)
     test_done = Signal(str)
 
@@ -45,6 +54,8 @@ class TomFlowController:
         self.bridge = AppBridge()
         self.active_mode: Literal["dictate", "translate_en"] = "dictate"
         self.paused = False
+        self._is_processing = False
+        self._session_seq = 0
 
         mic_names = list_input_devices()
         self.window = TomFlowMainWindow(self.cfg, mic_names)
@@ -54,6 +65,7 @@ class TomFlowController:
             on_start=lambda mode: self.bridge.hotkey_start.emit(mode),
             on_stop=lambda: self.bridge.hotkey_stop.emit(),
             on_cancel=lambda: self.bridge.hotkey_cancel.emit(),
+            is_busy_cb=lambda: self.recorder.is_recording or self._is_processing,
         )
         self._apply_hotkey_config()
         self.hotkeys.start()
@@ -200,6 +212,7 @@ class TomFlowController:
         self.bridge.hotkey_captured.connect(self.window.finish_hotkey_capture)
         self.bridge.audio_level.connect(self._on_audio_level)
         self.bridge.transcription_done.connect(self._on_transcription_done)
+        self.bridge.transcription_empty.connect(self._on_transcription_empty)
         self.bridge.transcription_error.connect(self._on_transcription_error)
         self.bridge.profile_scanned.connect(self.window.on_profile_scanned)
         self.bridge.test_done.connect(self.window.set_test_result)
@@ -306,6 +319,9 @@ class TomFlowController:
             )
             return
 
+        # Invalidate any earlier stuck transcription before starting fresh
+        self._session_seq += 1
+        self._is_processing = False
         try:
             self.recorder.start(
                 device_name=self.cfg.mic_device_name,
@@ -325,37 +341,57 @@ class TomFlowController:
     def _on_stop_dictation(self) -> None:
         if not self.recorder.is_recording:
             return
+
         play_soft_cue("stop", self.cfg.sound_cue)
-        encoded = self.recorder.stop_and_encode_audio(
-            silence_trim=self.cfg.silence_trim,
-            smart_compress=self.cfg.smart_compression,
-        )
+        self._session_seq += 1
+        seq = self._session_seq
+        self._is_processing = True
+        self.hud.show_processing()
         if self.window.isVisible():
             self.window.set_mic_level(0.0)
 
-        if not encoded:
-            self.hud.hide_hud()
-            return
-
-        audio_bytes, mime_type, audio_fmt = encoded
-        self.hud.show_processing()
         mode = self.active_mode
-        cfg_snapshot = self.cfg
+        cfg_snapshot = copy.deepcopy(self.cfg)
 
         def _worker() -> None:
             try:
+                pcm16 = self.recorder.stop_and_capture_pcm(silence_trim=cfg_snapshot.silence_trim)
+                if pcm16 is None:
+                    self.bridge.transcription_empty.emit(seq)
+                    return
+
+                wav_bytes = encode_pcm_to_wav(pcm16)
+                audio_bytes = wav_bytes
+                mime_type = "audio/wav"
+                audio_fmt = "wav"
+
+                # Compress long clips (>=4s) to MP3 for fast Gemini/Whisper upload, keeping WAV fallback for chat proxies
+                if cfg_snapshot.smart_compression and pcm16.size >= int(SAMPLE_RATE * 4.0):
+                    mp3_bytes = encode_pcm_to_mp3(pcm16)
+                    if mp3_bytes is not None:
+                        audio_bytes = mp3_bytes
+                        mime_type = "audio/mpeg"
+                        audio_fmt = "mp3"
+
                 outcome = transcribe_audio_bytes(
-                    audio_bytes, mime_type, audio_fmt, cfg_snapshot, mode=mode
+                    audio_bytes,
+                    mime_type,
+                    audio_fmt,
+                    cfg_snapshot,
+                    mode=mode,
+                    wav_fallback_bytes=wav_bytes,
                 )
                 self.bridge.transcription_done.emit(
-                    outcome.text, outcome.used_fallback, outcome.provider_name
+                    seq, outcome.text, outcome.used_fallback, outcome.provider_name, outcome.latency_ms
                 )
             except Exception as exc:
-                self.bridge.transcription_error.emit(str(exc))
+                self.bridge.transcription_error.emit(seq, str(exc))
 
         threading.Thread(target=_worker, daemon=True).start()
 
     def _on_cancel_dictation(self) -> None:
+        self._session_seq += 1
+        self._is_processing = False
         if self.recorder.is_recording:
             self.recorder.cancel()
         play_soft_cue("cancel", self.cfg.sound_cue)
@@ -363,19 +399,34 @@ class TomFlowController:
         if self.window.isVisible():
             self.window.set_mic_level(0.0)
 
-    def _on_transcription_done(self, text: str, used_fallback: bool, provider_name: str) -> None:
+    def _on_transcription_empty(self, seq: int) -> None:
+        if seq != self._session_seq:
+            return
+        self._is_processing = False
+        self.hud.hide_hud()
+
+    def _on_transcription_done(
+        self, seq: int, text: str, used_fallback: bool, provider_name: str, latency_ms: int
+    ) -> None:
+        if seq != self._session_seq:
+            return
+        self._is_processing = False
         self.hud.hide_hud()
         if text:
             paste_text_at_cursor(text, restore_clipboard=self.cfg.restore_clipboard)
+            self.tray.setToolTip(f"TomFlow — Ready ({latency_ms / 1000:.1f}s via {provider_name})")
         if used_fallback:
             self.tray.showMessage(
                 "TomFlow Backup API Used",
-                f"Primary API failed — completed smoothly via backup ({provider_name}).",
+                f"Primary API failed — completed via {provider_name} ({latency_ms / 1000:.1f}s).",
                 QSystemTrayIcon.MessageIcon.Information,
                 2600,
             )
 
-    def _on_transcription_error(self, err: str) -> None:
+    def _on_transcription_error(self, seq: int, err: str) -> None:
+        if seq != self._session_seq:
+            return
+        self._is_processing = False
         self.hud.show_error_pulse()
         play_soft_cue("error", self.cfg.sound_cue)
         self.tray.showMessage(
@@ -403,23 +454,30 @@ class TomFlowController:
             self.window.set_test_result(f"Microphone error: {exc}")
             return
 
+        cfg_snapshot = copy.deepcopy(self.cfg)
+
         def _worker() -> None:
             time.sleep(3.0)
-            encoded = self.recorder.stop_and_encode_audio(
-                silence_trim=self.cfg.silence_trim,
-                smart_compress=self.cfg.smart_compression,
-            )
+            pcm16 = self.recorder.stop_and_capture_pcm(silence_trim=cfg_snapshot.silence_trim)
             self.bridge.audio_level.emit(0.0)
-            if not encoded:
+            if pcm16 is None:
                 self.bridge.test_done.emit("No clear speech detected during the 3-second test.")
                 return
-            audio_bytes, mime_type, audio_fmt = encoded
+            wav_bytes = encode_pcm_to_wav(pcm16)
             try:
                 outcome = transcribe_audio_bytes(
-                    audio_bytes, mime_type, audio_fmt, self.cfg, mode="dictate"
+                    wav_bytes,
+                    "audio/wav",
+                    "wav",
+                    cfg_snapshot,
+                    mode="dictate",
+                    wav_fallback_bytes=wav_bytes,
                 )
                 fb_note = f" [via backup: {outcome.provider_name}]" if outcome.used_fallback else ""
-                self.bridge.test_done.emit(f"Test output{fb_note} (not saved): {outcome.text or '(empty)'}")
+                sec = f" ({outcome.latency_ms / 1000:.1f}s)"
+                self.bridge.test_done.emit(
+                    f"Test output{fb_note}{sec} (not saved): {outcome.text or '(empty)'}"
+                )
             except Exception as exc:
                 self.bridge.test_done.emit(f"API error: {exc}")
 

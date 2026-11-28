@@ -42,12 +42,20 @@
     </text>
   </g>
 
-  <!-- Wordmark + Subtitle -->
-  <text x="52" y="128" fill="#F4F4F6" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="56" font-weight="700" letter-spacing="-1.5">
+  <!-- Wordmark + Emblem + Subtitle -->
+  <g transform="translate(52, 78)">
+    <rect x="0" y="0" width="56" height="56" rx="14" fill="#161920" stroke="#2E3442" stroke-width="1.6" />
+    <rect x="12" y="13" width="32" height="7.5" rx="3.75" fill="#E5484D" />
+    <rect x="24.2" y="17.5" width="7.5" height="25" rx="3.75" fill="#E5484D" />
+    <rect x="14" y="25" width="5.5" height="13" rx="2.75" fill="#F4F4F6" />
+    <rect x="36.5" y="25" width="5.5" height="13" rx="2.75" fill="#F4F4F6" />
+    <circle cx="44" cy="44" r="2.7" fill="#30A46C" />
+  </g>
+  <text x="124" y="124" fill="#F4F4F6" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-size="52" font-weight="700" letter-spacing="-1.5">
     TomFlow
   </text>
-  <rect x="292" y="96" width="84" height="26" rx="6" fill="#181B21" stroke="#2D3340" stroke-width="1" />
-  <text x="334" y="113" text-anchor="middle" fill="#E5484D" font-family="'Consolas', 'JetBrains Mono', monospace" font-size="12" font-weight="600">
+  <rect x="356" y="92" width="84" height="26" rx="6" fill="#181B21" stroke="#2D3340" stroke-width="1" />
+  <text x="398" y="109" text-anchor="middle" fill="#E5484D" font-family="'Consolas', 'JetBrains Mono', monospace" font-size="12" font-weight="600">
     WIN 10/11
   </text>
 

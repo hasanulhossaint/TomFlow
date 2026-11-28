@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import base64
+from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeoutError
 import re
 import threading
+import time
 from dataclasses import dataclass
 from typing import Literal
 
@@ -11,6 +13,9 @@ from google import genai
 from google.genai import types
 
 from config_store import ApiProfile, DEPRECATED_MODELS, TomFlowConfig
+
+
+PER_PROFILE_TIMEOUT_S = 14.0
 
 
 # Ranked active models for official Google Gemini SDK
@@ -77,13 +82,20 @@ class ModelCheckResult:
 _CLIENT_LOCK = threading.Lock()
 _GEMINI_CLIENTS: dict[str, genai.Client] = {}
 _HTTPX_CLIENTS: dict[str, httpx.Client] = {}
+_CALL_EXECUTOR = ThreadPoolExecutor(max_workers=4, thread_name_prefix="tomflow_api")
 
 
 def _get_gemini_client(api_key: str) -> genai.Client:
     with _CLIENT_LOCK:
         client = _GEMINI_CLIENTS.get(api_key)
         if client is None:
-            client = genai.Client(api_key=api_key)
+            try:
+                client = genai.Client(
+                    api_key=api_key,
+                    http_options=types.HttpOptions(timeout=int(PER_PROFILE_TIMEOUT_S * 1000)),
+                )
+            except Exception:
+                client = genai.Client(api_key=api_key)
             _GEMINI_CLIENTS[api_key] = client
         return client
 
@@ -93,7 +105,7 @@ def _get_httpx_client(base_key: str) -> httpx.Client:
         client = _HTTPX_CLIENTS.get(base_key)
         if client is None or client.is_closed:
             client = httpx.Client(
-                timeout=httpx.Timeout(28.0, connect=8.0),
+                timeout=httpx.Timeout(12.0, connect=4.5, read=12.0, write=8.0),
                 limits=httpx.Limits(max_keepalive_connections=6, max_connections=12),
             )
             _HTTPX_CLIENTS[base_key] = client
@@ -245,7 +257,6 @@ def _rank_custom_models(raw_items: list[dict]) -> list[tuple[str, str]]:
     general_other: list[str] = []
     seen = set()
 
-    # Check explicit modality metadata (OpenRouter provides architecture.input_modalities)
     explicit_audio_ids = set()
     all_ids: list[str] = []
     for item in raw_items:
@@ -254,7 +265,6 @@ def _rank_custom_models(raw_items: list[dict]) -> list[tuple[str, str]]:
             continue
         seen.add(mid)
         low = mid.lower()
-        # Filter out clearly non-speech models (embeddings, image gen, tts, video, moderation)
         if any(bad in low for bad in ("embed", "dall-e", "imagen", "veo", "tts", "moderation", "rerank", "flux", "sdxl")):
             continue
         all_ids.append(mid)
@@ -265,7 +275,6 @@ def _rank_custom_models(raw_items: list[dict]) -> list[tuple[str, str]]:
             if isinstance(inputs, list) and "audio" in [str(x).lower() for x in inputs]:
                 explicit_audio_ids.add(mid)
 
-    # Match against priority patterns
     matched_ids = set()
     for pattern, why in CUSTOM_MODEL_PRIORITY:
         for mid in all_ids:
@@ -275,7 +284,6 @@ def _rank_custom_models(raw_items: list[dict]) -> list[tuple[str, str]]:
                 audio_capable.append((mid, why))
                 matched_ids.add(mid)
 
-    # Add remaining models that look audio-capable or explicitly support audio modality
     for mid in all_ids:
         if mid in matched_ids:
             continue
@@ -387,69 +395,50 @@ def scan_profile_models(profile: ApiProfile, raw_key: str) -> ModelCheckResult:
 def _build_prompt(cfg: TomFlowConfig, mode: Literal["dictate", "translate_en"]) -> str:
     dict_words = [w.strip() for w in cfg.custom_dictionary if w.strip()]
     dict_block = (
-        "Custom vocabulary & preferred spellings: " + ", ".join(dict_words) + "."
+        "Custom vocabulary: " + ", ".join(dict_words[:25]) + "."
         if dict_words
         else ""
     )
 
     if mode == "translate_en":
         polish_en = (
-            "Remove spoken repetitions, restarted lines, stutters, self-corrections (keep only the speaker's final intended thought), "
-            "and hesitation fillers (um, ah, হুঁ, হ্যাঁ, ও, মানে, আচ্ছা, তারপরে তারপরে).\n"
+            "Remove repetitions, stutters, restarts, and hesitation fillers (um, ah, হুঁ, হ্যাঁ, ও, মানে, তারপরে). "
             if cfg.smart_polish
-            else "Drop minor hesitation sounds while preserving all spoken clauses closely.\n"
+            else ""
         )
         return (
-            "You are TomFlow, an expert Bangladeshi Bangla-to-English speech translator.\n"
-            "Listen to the spoken Bangla or mixed Banglish audio and translate the intended meaning "
-            "into polished, natural, idiomatic English (never literal word-for-word).\n"
+            "Translate the spoken Bangladeshi Bangla/Banglish audio into clean, natural English. "
             f"{polish_en}"
-            "Use standard English punctuation and numerals.\n"
-            f"{dict_block}\n"
-            "Output ONLY the final English text ready to paste. No quotes or explanations."
+            f"{dict_block} "
+            "Output ONLY the final English text."
         )
 
     accent_hint = {
-        "standard_bd": "Speaker uses standard Bangladeshi Bangla.",
-        "colloquial_dhaka": "Speaker uses natural conversational Dhaka/Bangladeshi Bangla; normalize cleanly.",
-        "regional_natural": "Speaker may have regional Bangladeshi accent nuances; transcribe into clean standard Bengali.",
-    }.get(cfg.accent_tuning, "Speaker uses Bangladeshi Bangla.")
+        "standard_bd": "Bangladeshi Bangla speaker.",
+        "colloquial_dhaka": "Dhaka colloquial Bangla speaker; normalize cleanly.",
+        "regional_natural": "Regional Bangladeshi accent; output standard Bengali.",
+    }.get(cfg.accent_tuning, "Bangladeshi Bangla speaker.")
 
-    punct_rule = (
-        "Add natural Bengali punctuation (।, ,, ?)."
-        if cfg.auto_punctuation
-        else "Minimal punctuation only."
-    )
-
+    punct_rule = "Add natural Bengali punctuation (।, ,, ?)." if cfg.auto_punctuation else "Minimal punctuation."
     banglish_rule = (
-        "Keep naturally spoken English technical/brand words in English script inside Bengali sentences (Banglish)."
+        "Keep naturally spoken English words in English script (Banglish)."
         if cfg.banglish_mode
-        else "Write everything in Bengali Unicode script except proper English brand names."
+        else "Write in Bengali Unicode script."
     )
-
-    digit_rule = (
-        "Format numbers in Bengali digits (০-৯)."
-        if cfg.number_format == "bn"
-        else "Format numbers in English digits (0-9)."
-    )
+    digit_rule = "Bangla digits (০-৯)." if cfg.number_format == "bn" else "English digits (0-9)."
 
     if cfg.smart_polish:
         polish_rule = (
-            "SMART AUTO-POLISH IS ON:\n"
-            "- Remove spoken hesitation fillers and stutters (e.g. উম, আহ, হুঁ, হ্যাঁ, ও, ইয়ে, মানে মানে, তারপরে তারপরে, আচ্ছা when used as fillers).\n"
-            "- Collapse accidental word repetitions and repeated/restarted phrases or lines into a single clean expression.\n"
-            "- If the speaker self-corrects mid-sentence (e.g. 'কালকে—না মানে পরশু যাব'), keep ONLY the corrected final intent ('পরশু যাব').\n"
-            "- Lightly refine phrasing and sentence flow so the final output reads cleanly and naturally in Bangladeshi Bangla/Banglish without changing the speaker's meaning or inventing new facts.\n"
+            "Remove fillers/stutters (উম, আহ, হুঁ, হ্যাঁ, ও, ইয়ে, মানে, তারপরে তারপরে), "
+            "collapse repeated phrases/lines, and keep only the final intended phrasing on self-corrections. "
         )
     else:
-        polish_rule = "Transcribe faithfully as spoken without rewriting sentences.\n"
+        polish_rule = "Transcribe as spoken without rewriting. "
 
     return (
-        "You are TomFlow, a fast Bangladeshi Bangla voice-to-text engine.\n"
-        f"{accent_hint} {punct_rule} {banglish_rule} {digit_rule} {dict_block}\n"
+        f"Transcribe audio quickly. {accent_hint} {punct_rule} {banglish_rule} {digit_rule} {dict_block} "
         f"{polish_rule}"
-        "If no clear speech is present, return an empty string.\n"
-        "Output ONLY the final text ready to paste. No quotes, markdown, or explanations."
+        "Return empty string if silent. Output ONLY final text."
     )
 
 
@@ -487,11 +476,12 @@ class TranscriptionOutcome:
     provider_name: str
     used_fallback: bool = False
     fallback_reason: str = ""
+    latency_ms: int = 0
 
 
 def warm_up_active_clients(cfg: TomFlowConfig) -> None:
-    """Pre-initialize primary & fallback client instances in background to eliminate cold-start delay."""
-    targets = [cfg.get_active_profile(), *cfg.get_fallback_candidates()[:2]]
+    """Initialize SDK/HTTP client pools locally in background (zero blocking network probes)."""
+    targets = [cfg.get_active_profile(), *cfg.get_fallback_candidates()[:3]]
     for prof in targets:
         if prof is None or not prof.api_key:
             continue
@@ -499,11 +489,7 @@ def warm_up_active_clients(cfg: TomFlowConfig) -> None:
             if prof.provider_type == "custom_openai":
                 norm = normalize_custom_base_url(prof.base_url)
                 if norm:
-                    client = _get_httpx_client(norm)
-                    try:
-                        client.head(norm, timeout=2.5)
-                    except Exception:
-                        pass
+                    _get_httpx_client(norm)
             else:
                 _get_gemini_client(prof.api_key)
         except Exception:
@@ -525,38 +511,45 @@ def _transcribe_official_gemini(
     client = _get_gemini_client(api_key)
     prompt = _build_prompt(cfg, mode)
 
-    # Low thinking level drastically reduces latency on Gemini 3/4 Flash models
-    cfg_kwargs: dict = {}
+    cfg_kwargs: dict = {
+        "temperature": 0.0,
+        "max_output_tokens": 1024,
+    }
     low_id = model_id.lower()
+
+    # Minimize thinking overhead so voice dictation returns in sub-second latency
     if any(tag in low_id for tag in ("gemini-4", "gemini-3.")):
         try:
-            if "3.1-flash-lite" in low_id or "3.5-flash-lite" in low_id:
-                level = types.ThinkingLevel.MINIMAL
-            else:
-                level = types.ThinkingLevel.LOW
-            cfg_kwargs["thinking_config"] = types.ThinkingConfig(thinking_level=level)
+            cfg_kwargs["thinking_config"] = types.ThinkingConfig(
+                thinking_level=types.ThinkingLevel.MINIMAL
+            )
+        except Exception:
+            pass
+    elif "2.5" in low_id:
+        try:
+            cfg_kwargs["thinking_config"] = types.ThinkingConfig(thinking_budget=0)
         except Exception:
             pass
 
     try:
-        gen_cfg = types.GenerateContentConfig(**cfg_kwargs) if cfg_kwargs else None
         response = client.models.generate_content(
             model=model_id,
             contents=[
                 types.Part.from_bytes(data=audio_bytes, mime_type=mime_type),
                 prompt,
             ],
-            config=gen_cfg,
+            config=types.GenerateContentConfig(**cfg_kwargs),
         )
     except Exception as exc:
-        # Retry once without thinking_config if a specific model rejects it
         if "thinking" in str(exc).lower() and "thinking_config" in cfg_kwargs:
+            cfg_kwargs.pop("thinking_config", None)
             response = client.models.generate_content(
                 model=model_id,
                 contents=[
                     types.Part.from_bytes(data=audio_bytes, mime_type=mime_type),
                     prompt,
                 ],
+                config=types.GenerateContentConfig(**cfg_kwargs),
             )
         else:
             raise
@@ -570,7 +563,6 @@ def _should_use_whisper_endpoint(profile: ApiProfile, model_id: str) -> bool:
     if profile.audio_protocol == "chat_input_audio":
         return False
     low = model_id.lower()
-    # Whisper / Scribe / pure STT models use /audio/transcriptions; multimodal models use chat input_audio
     return any(tag in low for tag in ("whisper", "scribe", "stt")) or (
         "transcribe" in low and "gemini" not in low and "gpt-4o" not in low
     )
@@ -582,6 +574,7 @@ def _transcribe_custom_openai(
     cfg: TomFlowConfig,
     profile: ApiProfile,
     mode: Literal["dictate", "translate_en"],
+    wav_fallback_bytes: bytes | None = None,
 ) -> str:
     api_key = profile.api_key
     if not api_key:
@@ -617,15 +610,20 @@ def _transcribe_custom_openai(
         if resp.status_code >= 400:
             raise RuntimeError(f"Custom API HTTP {resp.status_code}: {resp.text[:220]}")
         body = resp.json()
+        if isinstance(body, dict) and isinstance(body.get("error"), dict):
+            raise RuntimeError(str(body["error"].get("message") or body["error"]))
         raw_out = _clean_output(body.get("text", "") if isinstance(body, dict) else str(body))
         return _collapse_whisper_repetitions(raw_out) if cfg.smart_polish else raw_out
 
-    # Chat Completions with input_audio (OpenRouter, NewAPI/Newmesh Gemini/GPT-4o proxies)
-    b64_audio = base64.b64encode(audio_bytes).decode("ascii")
+    # Chat Completions with input_audio: many proxies (Newmesh/OneAPI) decode WAV much more reliably than MP3
+    send_bytes = wav_fallback_bytes if wav_fallback_bytes is not None else audio_bytes
+    send_fmt = "wav" if wav_fallback_bytes is not None else audio_fmt
+    b64_audio = base64.b64encode(send_bytes).decode("ascii")
     prompt = _build_prompt(cfg, mode)
     payload = {
         "model": model_id,
-        "temperature": 0.1,
+        "temperature": 0.0,
+        "max_tokens": 1024,
         "messages": [
             {
                 "role": "user",
@@ -635,7 +633,7 @@ def _transcribe_custom_openai(
                         "type": "input_audio",
                         "input_audio": {
                             "data": b64_audio,
-                            "format": audio_fmt,
+                            "format": send_fmt,
                         },
                     },
                 ],
@@ -652,6 +650,11 @@ def _transcribe_custom_openai(
         raise RuntimeError(f"Custom API HTTP {resp.status_code}: {resp.text[:220]}")
 
     data = resp.json()
+    if isinstance(data, dict) and data.get("error"):
+        err_obj = data["error"]
+        msg = err_obj.get("message") if isinstance(err_obj, dict) else str(err_obj)
+        raise RuntimeError(f"Custom API error: {msg}")
+
     choices = data.get("choices") or []
     if not choices:
         return ""
@@ -669,10 +672,45 @@ def _invoke_profile(
     cfg: TomFlowConfig,
     profile: ApiProfile,
     mode: Literal["dictate", "translate_en"],
+    wav_fallback_bytes: bytes | None = None,
 ) -> str:
     if profile.provider_type == "custom_openai":
-        return _transcribe_custom_openai(audio_bytes, audio_fmt, cfg, profile, mode)
+        return _transcribe_custom_openai(
+            audio_bytes,
+            audio_fmt,
+            cfg,
+            profile,
+            mode,
+            wav_fallback_bytes=wav_fallback_bytes,
+        )
     return _transcribe_official_gemini(audio_bytes, mime_type, cfg, profile, mode)
+
+
+def _invoke_with_hard_timeout(
+    audio_bytes: bytes,
+    mime_type: str,
+    audio_fmt: str,
+    cfg: TomFlowConfig,
+    profile: ApiProfile,
+    mode: Literal["dictate", "translate_en"],
+    wav_fallback_bytes: bytes | None = None,
+) -> str:
+    fut = _CALL_EXECUTOR.submit(
+        _invoke_profile,
+        audio_bytes,
+        mime_type,
+        audio_fmt,
+        cfg,
+        profile,
+        mode,
+        wav_fallback_bytes,
+    )
+    try:
+        return fut.result(timeout=PER_PROFILE_TIMEOUT_S)
+    except FuturesTimeoutError as exc:
+        raise TimeoutError(
+            f"'{profile.name}' timed out after {int(PER_PROFILE_TIMEOUT_S)}s."
+        ) from exc
 
 
 def transcribe_audio_bytes(
@@ -681,11 +719,22 @@ def transcribe_audio_bytes(
     audio_fmt: str,
     cfg: TomFlowConfig,
     mode: Literal["dictate", "translate_en"] = "dictate",
+    wav_fallback_bytes: bytes | None = None,
 ) -> TranscriptionOutcome:
+    t0 = time.perf_counter()
     primary = cfg.get_active_profile()
     try:
-        text = _invoke_profile(audio_bytes, mime_type, audio_fmt, cfg, primary, mode)
-        return TranscriptionOutcome(text=text, provider_name=primary.name, used_fallback=False)
+        text = _invoke_with_hard_timeout(
+            audio_bytes,
+            mime_type,
+            audio_fmt,
+            cfg,
+            primary,
+            mode,
+            wav_fallback_bytes=wav_fallback_bytes,
+        )
+        ms = int((time.perf_counter() - t0) * 1000)
+        return TranscriptionOutcome(text=text, provider_name=primary.name, used_fallback=False, latency_ms=ms)
     except Exception as primary_exc:
         fallbacks = cfg.get_fallback_candidates()
         if not fallbacks:
@@ -694,12 +743,22 @@ def transcribe_audio_bytes(
         errors = [f"{primary.name}: {primary_exc}"]
         for fb in fallbacks:
             try:
-                text = _invoke_profile(audio_bytes, mime_type, audio_fmt, cfg, fb, mode)
+                text = _invoke_with_hard_timeout(
+                    audio_bytes,
+                    mime_type,
+                    audio_fmt,
+                    cfg,
+                    fb,
+                    mode,
+                    wav_fallback_bytes=wav_fallback_bytes,
+                )
+                ms = int((time.perf_counter() - t0) * 1000)
                 return TranscriptionOutcome(
                     text=text,
                     provider_name=fb.name,
                     used_fallback=True,
                     fallback_reason=str(primary_exc),
+                    latency_ms=ms,
                 )
             except Exception as fb_exc:
                 errors.append(f"{fb.name}: {fb_exc}")

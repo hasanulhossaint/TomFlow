@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="TomFlow Logo">
+  <defs>
+    <linearGradient id="tfBg" x1="6" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#191D24" />
+      <stop offset="100%" stop-color="#101217" />
+    </linearGradient>
+    <linearGradient id="tfCoral" x1="16" y1="15" x2="48" y2="50" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF656A" />
+      <stop offset="100%" stop-color="#E5484D" />
+    </linearGradient>
+  </defs>
+  <rect x="3" y="3" width="58" height="58" rx="15" fill="url(#tfBg)" stroke="#2E3442" stroke-width="2" />
+  <!-- Top Crimson Voice-Wing Bar ("T" Top) -->
+  <rect x="15" y="16" width="34" height="8" rx="4" fill="url(#tfCoral)" />
+  <!-- Central Crimson Acoustic Stem ("T" Stem + Mic Core) -->
+  <rect x="28" y="21" width="8" height="27" rx="4" fill="url(#tfCoral)" />
+  <!-- Symmetric Ivory Soundwave Bars -->
+  <rect x="17" y="29" width="6" height="14" rx="3" fill="#F4F4F6" />
+  <rect x="41" y="29" width="6" height="14" rx="3" fill="#F4F4F6" />
+  <!-- Subtle Emerald Accent Dot (Bangladeshi Origin Cue) -->
+  <circle cx="48.5" cy="48.5" r="3" fill="#30A46C" />
+</svg>

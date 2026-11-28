@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import io
+import sys
 import threading
 from typing import Callable
 
@@ -8,20 +9,55 @@ import numpy as np
 import sounddevice as sd
 from scipy.io import wavfile
 
+if sys.platform == "win32":
+    import winsound
+else:
+    winsound = None
+
 
 SAMPLE_RATE = 16000
 CHANNELS = 1
-MIN_VOICED_SECONDS = 0.28
+MIN_VOICED_SECONDS = 0.24
+
+_CUE_WAV_CACHE: dict[str, bytes] = {}
+
+
+def _build_cue_wav(kind: str) -> bytes:
+    cached = _CUE_WAV_CACHE.get(kind)
+    if cached is not None:
+        return cached
+
+    sr = 24000
+    if kind == "start":
+        freqs = [(580.0, 0.042), (780.0, 0.05)]
+        gain = 0.06
+    elif kind == "stop":
+        freqs = [(640.0, 0.042), (480.0, 0.05)]
+        gain = 0.055
+    elif kind == "cancel":
+        freqs = [(340.0, 0.065)]
+        gain = 0.05
+    else:
+        freqs = [(260.0, 0.075), (220.0, 0.08)]
+        gain = 0.06
+
+    segments: list[np.ndarray] = []
+    for hz, dur in freqs:
+        t = np.linspace(0, dur, int(sr * dur), endpoint=False, dtype=np.float32)
+        env = np.sin(np.pi * np.linspace(0, 1, len(t), dtype=np.float32))
+        tone = np.sin(2.0 * np.pi * hz * t) * env * gain
+        segments.append(tone)
+
+    pcm16 = (np.clip(np.concatenate(segments), -1.0, 1.0) * 32767.0).astype(np.int16)
+    buf = io.BytesIO()
+    wavfile.write(buf, sr, pcm16)
+    data = buf.getvalue()
+    _CUE_WAV_CACHE[kind] = data
+    return data
 
 
 def list_input_devices() -> list[str]:
     """Return unique input microphone names available on Windows."""
-    try:
-        sd._terminate()
-        sd._initialize()
-    except Exception:
-        pass
-
     names: list[str] = []
     try:
         devices = sd.query_devices()
@@ -38,13 +74,7 @@ def list_input_devices() -> list[str]:
 
 
 def resolve_device_index(preferred_name: str) -> int | None:
-    """Resolve device index, defaulting to OS active mic when set to 'auto'."""
-    try:
-        sd._terminate()
-        sd._initialize()
-    except Exception:
-        pass
-
+    """Resolve device index quickly without re-initializing PortAudio."""
     if not preferred_name or preferred_name == "auto":
         return None
     try:
@@ -57,43 +87,21 @@ def resolve_device_index(preferred_name: str) -> int | None:
 
 
 def play_soft_cue(kind: str, enabled: bool = True) -> None:
-    """Play a subtle non-intrusive synthesized chime without disk audio files."""
+    """Play a subtle non-intrusive chime using WinMM (never contends with PortAudio)."""
     if not enabled:
         return
 
-    def _worker() -> None:
+    wav_data = _build_cue_wav(kind)
+    if winsound is not None:
         try:
-            sr = 24000
-            if kind == "start":
-                freqs = [(580.0, 0.045), (780.0, 0.055)]
-                gain = 0.06
-            elif kind == "stop":
-                freqs = [(640.0, 0.045), (480.0, 0.055)]
-                gain = 0.055
-            elif kind == "cancel":
-                freqs = [(340.0, 0.07)]
-                gain = 0.05
-            else:
-                freqs = [(260.0, 0.08), (220.0, 0.09)]
-                gain = 0.06
-
-            segments: list[np.ndarray] = []
-            for hz, dur in freqs:
-                t = np.linspace(0, dur, int(sr * dur), endpoint=False, dtype=np.float32)
-                env = np.sin(np.pi * np.linspace(0, 1, len(t), dtype=np.float32))
-                tone = np.sin(2.0 * np.pi * hz * t) * env * gain
-                segments.append(tone)
-
-            audio = np.concatenate(segments)
-            sd.play(audio, samplerate=sr, blocking=True)
+            winsound.PlaySound(wav_data, winsound.SND_MEMORY | winsound.SND_ASYNC | winsound.SND_NODEFAULT)
+            return
         except Exception:
             pass
 
-    threading.Thread(target=_worker, daemon=True).start()
-
 
 def trim_silence_and_gate(samples: np.ndarray, sample_rate: int = SAMPLE_RATE) -> np.ndarray:
-    """Trim leading/trailing silence and suppress steady room fan hum in RAM."""
+    """Trim leading/trailing silence and compact excessively long mid-speech pauses in RAM."""
     if samples.size == 0:
         return samples
 
@@ -105,18 +113,16 @@ def trim_silence_and_gate(samples: np.ndarray, sample_rate: int = SAMPLE_RATE) -
     trimmed = samples[: num_frames * frame_len].reshape(num_frames, frame_len)
     rms_per_frame = np.sqrt(np.mean(trimmed * trimmed, axis=1) + 1e-12)
 
-    # Adaptive noise floor from quietest 20% of frames
     noise_floor = float(np.percentile(rms_per_frame, 20))
-    speech_threshold = max(0.008, noise_floor * 2.4)
+    speech_threshold = max(0.005, noise_floor * 2.1)
 
     voiced_indices = np.where(rms_per_frame >= speech_threshold)[0]
     if voiced_indices.size == 0:
-        # Check absolute peak just in case the user spoke very softly
-        if float(np.max(np.abs(samples))) < 0.015:
+        if float(np.max(np.abs(samples))) < 0.012:
             return np.array([], dtype=np.float32)
         return samples
 
-    pad_frames = 6  # ~120ms natural margin
+    pad_frames = 9  # ~180ms margin so opening/closing syllables stay intact
     start_frame = max(0, int(voiced_indices[0]) - pad_frames)
     end_frame = min(num_frames - 1, int(voiced_indices[-1]) + pad_frames)
 
@@ -124,21 +130,14 @@ def trim_silence_and_gate(samples: np.ndarray, sample_rate: int = SAMPLE_RATE) -
     end_sample = min(samples.size, (end_frame + 1) * frame_len)
     result = samples[start_sample:end_sample].copy()
 
-    # Gentle soft noise gate on quiet segments below noise floor
-    if noise_floor > 0.001:
-        gate_mask = np.repeat(rms_per_frame[start_frame : end_frame + 1] >= noise_floor * 1.4, frame_len)
-        gate_len = min(len(gate_mask), len(result))
-        attenuation = np.where(gate_mask[:gate_len], 1.0, 0.25).astype(np.float32)
-        result[:gate_len] *= attenuation
-
-    # Compact excessively long mid-speech silent pauses (>500ms -> 200ms) for faster API turnaround
+    # Compact excessively long silent pauses (>650ms -> 220ms)
     sub_rms = rms_per_frame[start_frame : end_frame + 1]
     quiet_mask = sub_rms < speech_threshold
     if np.any(quiet_mask) and result.size >= sub_rms.size * frame_len:
         kept_chunks: list[np.ndarray] = []
         silent_run = 0
-        max_pause_frames = 10  # 200ms max pause preserved between clauses
-        long_pause_trigger = 25  # only compact pauses longer than 500ms
+        max_pause_frames = 11  # 220ms max pause preserved
+        long_pause_trigger = 32  # 640ms trigger
         idx = 0
         n_sub = len(sub_rms)
         while idx < n_sub:
@@ -164,6 +163,29 @@ def trim_silence_and_gate(samples: np.ndarray, sample_rate: int = SAMPLE_RATE) -
             result = np.concatenate(kept_chunks)
 
     return result
+
+
+def encode_pcm_to_wav(pcm16: np.ndarray) -> bytes:
+    buf = io.BytesIO()
+    wavfile.write(buf, SAMPLE_RATE, pcm16)
+    return buf.getvalue()
+
+
+def encode_pcm_to_mp3(pcm16: np.ndarray) -> bytes | None:
+    try:
+        import lameenc
+
+        encoder = lameenc.Encoder()
+        encoder.set_bit_rate(40)
+        encoder.set_in_sample_rate(SAMPLE_RATE)
+        encoder.set_channels(1)
+        encoder.set_quality(7)  # Fastest encode preset
+        mp3_bytes = bytes(encoder.encode(pcm16.tobytes()) + encoder.flush())
+        if len(mp3_bytes) > 256:
+            return mp3_bytes
+    except Exception:
+        pass
+    return None
 
 
 class AudioRecorder:
@@ -199,7 +221,6 @@ class AudioRecorder:
                 self._frames.append(mono)
                 if self._level_cb is not None:
                     rms = float(np.sqrt(np.mean(mono * mono) + 1e-12))
-                    # Scale speech RMS nicely into 0.0 .. 1.0
                     normalized = min(1.0, max(0.0, (rms - 0.004) / 0.14))
                     try:
                         self._level_cb(normalized)
@@ -213,7 +234,7 @@ class AudioRecorder:
                     channels=CHANNELS,
                     dtype="float32",
                     device=device_idx,
-                    blocksize=int(SAMPLE_RATE * 0.025),  # ~40Hz level updates
+                    blocksize=int(SAMPLE_RATE * 0.025),
                     callback=_callback,
                 )
                 self._stream.start()
@@ -222,11 +243,8 @@ class AudioRecorder:
                 self._stream = None
                 raise RuntimeError(f"Microphone unavailable: {exc}") from exc
 
-    def stop_and_encode_audio(
-        self,
-        silence_trim: bool = True,
-        smart_compress: bool = True,
-    ) -> tuple[bytes, str, str] | None:
+    def stop_and_capture_pcm(self, silence_trim: bool = True) -> np.ndarray | None:
+        """Stop stream and return processed int16 PCM samples in RAM."""
         with self._lock:
             self._is_recording = False
             stream = self._stream
@@ -238,6 +256,9 @@ class AudioRecorder:
         if stream is not None:
             try:
                 stream.stop()
+            except Exception:
+                pass
+            try:
                 stream.close()
             except Exception:
                 pass
@@ -252,32 +273,28 @@ class AudioRecorder:
         if audio.size < int(SAMPLE_RATE * MIN_VOICED_SECONDS):
             return None
 
-        # Normalize softly if very quiet without clipping
         peak = float(np.max(np.abs(audio)))
         if 0.01 < peak < 0.35:
             audio = np.clip(audio * (0.65 / peak), -0.98, 0.98)
 
-        pcm16 = (np.clip(audio, -1.0, 1.0) * 32767.0).astype(np.int16)
+        return (np.clip(audio, -1.0, 1.0) * 32767.0).astype(np.int16)
 
-        # Compress clips >= 0.8s into compact 40kbps MP3 in RAM (~84% smaller than WAV)
-        if smart_compress and audio.size >= int(SAMPLE_RATE * 0.8):
-            try:
-                import lameenc
+    def stop_and_encode_audio(
+        self,
+        silence_trim: bool = True,
+        smart_compress: bool = True,
+    ) -> tuple[bytes, str, str] | None:
+        pcm16 = self.stop_and_capture_pcm(silence_trim=silence_trim)
+        if pcm16 is None:
+            return None
 
-                encoder = lameenc.Encoder()
-                encoder.set_bit_rate(40)
-                encoder.set_in_sample_rate(SAMPLE_RATE)
-                encoder.set_channels(1)
-                encoder.set_quality(5)
-                mp3_bytes = bytes(encoder.encode(pcm16.tobytes()) + encoder.flush())
-                if len(mp3_bytes) > 256:
-                    return mp3_bytes, "audio/mp3", "mp3"
-            except Exception:
-                pass
+        # Short clips (<4s) are <128KB as raw 16kHz WAV — skip MP3 encode/decode overhead for maximum speed
+        if smart_compress and pcm16.size >= int(SAMPLE_RATE * 4.0):
+            mp3_bytes = encode_pcm_to_mp3(pcm16)
+            if mp3_bytes is not None:
+                return mp3_bytes, "audio/mpeg", "mp3"
 
-        buf = io.BytesIO()
-        wavfile.write(buf, SAMPLE_RATE, pcm16)
-        return buf.getvalue(), "audio/wav", "wav"
+        return encode_pcm_to_wav(pcm16), "audio/wav", "wav"
 
     def stop_and_encode_wav(self, silence_trim: bool = True) -> bytes | None:
         encoded = self.stop_and_encode_audio(silence_trim=silence_trim, smart_compress=False)
@@ -294,6 +311,9 @@ class AudioRecorder:
         if stream is not None:
             try:
                 stream.stop()
+            except Exception:
+                pass
+            try:
                 stream.close()
             except Exception:
                 pass
