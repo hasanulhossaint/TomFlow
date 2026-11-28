@@ -1,0 +1,165 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 220" width="100%" fill="none" role="img" aria-label="Five animated Floating Voice-Reactive HUD styles in TomFlow">
+  <rect x="1" y="1" width="1198" height="218" rx="14" fill="#111317" stroke="#272B35" stroke-width="1.5" />
+
+  <text x="28" y="34" fill="#F4F4F6" font-family="'Segoe UI', system-ui, sans-serif" font-size="15" font-weight="600">
+    5 Selectable Voice-Reactive HUD Styles (60 FPS · Text-Free · WS_EX_NOACTIVATE)
+  </text>
+  <text x="1172" y="34" text-anchor="end" fill="#8C939E" font-family="'Consolas', monospace" font-size="11.5">
+    Settings &amp; System Tray Switcher
+  </text>
+  <line x1="28" y1="48" x2="1172" y2="48" stroke="#232834" />
+
+  <!-- 1. Capsule Wave -->
+  <g transform="translate(28, 66)">
+    <rect x="0" y="0" width="214" height="128" rx="10" fill="#181B21" stroke="#272B35" />
+    <rect x="44" y="28" width="126" height="36" rx="18" fill="#0D0F13" stroke="#E5484D" stroke-opacity="0.7" />
+    <rect x="65" y="42" width="5" height="8" rx="2.5" fill="#E5484D">
+      <animate attributeName="height" values="6;16;8;14;6" dur="0.9s" repeatCount="indefinite" />
+      <animate attributeName="y" values="43;38;42;39;43" dur="0.9s" repeatCount="indefinite" />
+    </rect>
+    <rect x="75" y="39" width="5" height="14" rx="2.5" fill="#F25F63">
+      <animate attributeName="height" values="10;22;12;18;10" dur="1.1s" repeatCount="indefinite" />
+      <animate attributeName="y" values="41;35;40;37;41" dur="1.1s" repeatCount="indefinite" />
+    </rect>
+    <rect x="85" y="36" width="5" height="20" rx="2.5" fill="#E5484D">
+      <animate attributeName="height" values="14;24;10;20;14" dur="0.8s" repeatCount="indefinite" />
+      <animate attributeName="y" values="39;34;41;36;39" dur="0.8s" repeatCount="indefinite" />
+    </rect>
+    <rect x="95" y="34" width="5" height="24" rx="2.5" fill="#FF7377">
+      <animate attributeName="height" values="12;26;16;22;12" dur="1.0s" repeatCount="indefinite" />
+      <animate attributeName="y" values="40;33;38;35;40" dur="1.0s" repeatCount="indefinite" />
+    </rect>
+    <rect x="105" y="36" width="5" height="20" rx="2.5" fill="#E5484D">
+      <animate attributeName="height" values="16;24;10;20;16" dur="0.85s" repeatCount="indefinite" />
+      <animate attributeName="y" values="38;34;41;36;38" dur="0.85s" repeatCount="indefinite" />
+    </rect>
+    <rect x="115" y="38" width="5" height="16" rx="2.5" fill="#F25F63">
+      <animate attributeName="height" values="8;22;12;18;8" dur="1.15s" repeatCount="indefinite" />
+      <animate attributeName="y" values="42;35;40;37;42" dur="1.15s" repeatCount="indefinite" />
+    </rect>
+    <rect x="125" y="40" width="5" height="12" rx="2.5" fill="#E5484D">
+      <animate attributeName="height" values="8;18;10;14;8" dur="0.95s" repeatCount="indefinite" />
+      <animate attributeName="y" values="42;37;41;39;42" dur="0.95s" repeatCount="indefinite" />
+    </rect>
+    <rect x="135" y="42" width="5" height="8" rx="2.5" fill="#E5484D">
+      <animate attributeName="height" values="6;14;8;12;6" dur="1.05s" repeatCount="indefinite" />
+      <animate attributeName="y" values="43;39;42;40;43" dur="1.05s" repeatCount="indefinite" />
+    </rect>
+    <text x="107" y="96" text-anchor="middle" fill="#F4F4F6" font-family="'Segoe UI', sans-serif" font-size="13" font-weight="600">01. Capsule Wave</text>
+    <text x="107" y="114" text-anchor="middle" fill="#8C939E" font-family="'Consolas', monospace" font-size="11">116×32 px</text>
+  </g>
+
+  <!-- 2. Glowing Orb -->
+  <g transform="translate(260, 66)">
+    <rect x="0" y="0" width="214" height="128" rx="10" fill="#181B21" stroke="#272B35" />
+    <circle cx="107" cy="46" r="24" fill="#0D0F13" stroke="#E5484D" stroke-opacity="0.4">
+      <animate attributeName="r" values="20;27;20" dur="1.5s" repeatCount="indefinite" />
+      <animate attributeName="stroke-opacity" values="0.25;0.85;0.25" dur="1.5s" repeatCount="indefinite" />
+    </circle>
+    <circle cx="107" cy="46" r="14" fill="#E5484D" opacity="0.28">
+      <animate attributeName="r" values="12;19;12" dur="1.5s" repeatCount="indefinite" />
+    </circle>
+    <circle cx="107" cy="46" r="8" fill="#E5484D">
+      <animate attributeName="r" values="7;10;7" dur="1.5s" repeatCount="indefinite" />
+    </circle>
+    <text x="107" y="96" text-anchor="middle" fill="#F4F4F6" font-family="'Segoe UI', sans-serif" font-size="13" font-weight="600">02. Glowing Orb</text>
+    <text x="107" y="114" text-anchor="middle" fill="#8C939E" font-family="'Consolas', monospace" font-size="11">48×48 px</text>
+  </g>
+
+  <!-- 3. Line Spectrum -->
+  <g transform="translate(492, 66)">
+    <rect x="0" y="0" width="214" height="128" rx="10" fill="#181B21" stroke="#272B35" />
+    <rect x="34" y="30" width="146" height="32" rx="10" fill="#0D0F13" stroke="#30A46C" stroke-opacity="0.65" />
+    <path d="M 46 46 Q 66 34 86 46 T 126 46 T 166 46" stroke="#30A46C" stroke-width="2.2" fill="none" stroke-linecap="round">
+      <animate attributeName="d" values="M 46 46 Q 66 33 86 46 T 126 46 T 166 46;M 46 46 Q 66 59 86 46 T 126 46 T 166 46;M 46 46 Q 66 33 86 46 T 126 46 T 166 46" dur="1.2s" repeatCount="indefinite" />
+    </path>
+    <path d="M 46 46 Q 66 54 86 46 T 126 46 T 166 46" stroke="#68D39B" stroke-width="1.3" fill="none" opacity="0.65">
+      <animate attributeName="d" values="M 46 46 Q 66 55 86 46 T 126 46 T 166 46;M 46 46 Q 66 37 86 46 T 126 46 T 166 46;M 46 46 Q 66 55 86 46 T 126 46 T 166 46" dur="1.2s" repeatCount="indefinite" />
+    </path>
+    <text x="107" y="96" text-anchor="middle" fill="#F4F4F6" font-family="'Segoe UI', sans-serif" font-size="13" font-weight="600">03. Line Spectrum</text>
+    <text x="107" y="114" text-anchor="middle" fill="#8C939E" font-family="'Consolas', monospace" font-size="11">136×30 px</text>
+  </g>
+
+  <!-- 4. Mirrored Bars -->
+  <g transform="translate(724, 66)">
+    <rect x="0" y="0" width="214" height="128" rx="10" fill="#181B21" stroke="#272B35" />
+    <rect x="39" y="28" width="136" height="36" rx="12" fill="#0D0F13" stroke="#E5484D" stroke-opacity="0.6" />
+    <line x1="52" y1="46" x2="162" y2="46" stroke="#272B35" stroke-width="1" />
+    <rect x="61" y="42" width="4" height="8" rx="2" fill="#E5484D">
+      <animate attributeName="height" values="6;16;8;6" dur="0.9s" repeatCount="indefinite" />
+      <animate attributeName="y" values="43;38;42;43" dur="0.9s" repeatCount="indefinite" />
+    </rect>
+    <rect x="71" y="38" width="4" height="16" rx="2" fill="#E5484D">
+      <animate attributeName="height" values="10;22;12;10" dur="1.05s" repeatCount="indefinite" />
+      <animate attributeName="y" values="41;35;40;41" dur="1.05s" repeatCount="indefinite" />
+    </rect>
+    <rect x="81" y="35" width="4" height="22" rx="2" fill="#FF7377">
+      <animate attributeName="height" values="14;26;12;14" dur="0.8s" repeatCount="indefinite" />
+      <animate attributeName="y" values="39;33;40;39" dur="0.8s" repeatCount="indefinite" />
+    </rect>
+    <rect x="91" y="37" width="4" height="18" rx="2" fill="#E5484D">
+      <animate attributeName="height" values="10;24;14;10" dur="0.95s" repeatCount="indefinite" />
+      <animate attributeName="y" values="41;34;39;41" dur="0.95s" repeatCount="indefinite" />
+    </rect>
+    <rect x="101" y="33" width="4" height="26" rx="2" fill="#FF7377">
+      <animate attributeName="height" values="16;28;14;16" dur="1.1s" repeatCount="indefinite" />
+      <animate attributeName="y" values="38;32;39;38" dur="1.1s" repeatCount="indefinite" />
+    </rect>
+    <rect x="111" y="37" width="4" height="18" rx="2" fill="#E5484D">
+      <animate attributeName="height" values="10;24;14;10" dur="0.95s" repeatCount="indefinite" />
+      <animate attributeName="y" values="41;34;39;41" dur="0.95s" repeatCount="indefinite" />
+    </rect>
+    <rect x="121" y="35" width="4" height="22" rx="2" fill="#FF7377">
+      <animate attributeName="height" values="14;26;12;14" dur="0.8s" repeatCount="indefinite" />
+      <animate attributeName="y" values="39;33;40;39" dur="0.8s" repeatCount="indefinite" />
+    </rect>
+    <rect x="131" y="38" width="4" height="16" rx="2" fill="#E5484D">
+      <animate attributeName="height" values="10;22;12;10" dur="1.05s" repeatCount="indefinite" />
+      <animate attributeName="y" values="41;35;40;41" dur="1.05s" repeatCount="indefinite" />
+    </rect>
+    <rect x="141" y="42" width="4" height="8" rx="2" fill="#E5484D">
+      <animate attributeName="height" values="6;16;8;6" dur="0.9s" repeatCount="indefinite" />
+      <animate attributeName="y" values="43;38;42;43" dur="0.9s" repeatCount="indefinite" />
+    </rect>
+    <text x="107" y="96" text-anchor="middle" fill="#F4F4F6" font-family="'Segoe UI', sans-serif" font-size="13" font-weight="600">04. Mirrored Bars</text>
+    <text x="107" y="114" text-anchor="middle" fill="#8C939E" font-family="'Consolas', monospace" font-size="11">124×34 px</text>
+  </g>
+
+  <!-- 5. LED Dot Matrix -->
+  <g transform="translate(956, 66)">
+    <rect x="0" y="0" width="216" height="128" rx="10" fill="#181B21" stroke="#272B35" />
+    <rect x="44" y="28" width="128" height="36" rx="10" fill="#0D0F13" stroke="#3B82F6" stroke-opacity="0.6" />
+    <!-- 7x3 LED Dot Grid -->
+    <g fill="#60A5FA">
+      <circle cx="68" cy="54" r="2.6" />
+      <circle cx="68" cy="46" r="2.6"><animate attributeName="opacity" values="0.2;1;0.2" dur="0.8s" repeatCount="indefinite" /></circle>
+      <circle cx="68" cy="38" r="2.6"><animate attributeName="opacity" values="0.15;0.9;0.15" dur="1.3s" repeatCount="indefinite" /></circle>
+
+      <circle cx="81" cy="54" r="2.6" />
+      <circle cx="81" cy="46" r="2.6"><animate attributeName="opacity" values="0.3;1;0.3" dur="1.1s" repeatCount="indefinite" /></circle>
+      <circle cx="81" cy="38" r="2.6"><animate attributeName="opacity" values="0.15;1;0.15" dur="0.9s" repeatCount="indefinite" /></circle>
+
+      <circle cx="94" cy="54" r="2.6" />
+      <circle cx="94" cy="46" r="2.6"><animate attributeName="opacity" values="0.4;1;0.4" dur="0.75s" repeatCount="indefinite" /></circle>
+      <circle cx="94" cy="38" r="2.6"><animate attributeName="opacity" values="0.2;1;0.2" dur="1.05s" repeatCount="indefinite" /></circle>
+
+      <circle cx="107" cy="54" r="2.6" fill="#E5484D" />
+      <circle cx="107" cy="46" r="2.6" fill="#E5484D"><animate attributeName="opacity" values="0.35;1;0.35" dur="0.7s" repeatCount="indefinite" /></circle>
+      <circle cx="107" cy="38" r="2.6" fill="#E5484D"><animate attributeName="opacity" values="0.2;1;0.2" dur="0.95s" repeatCount="indefinite" /></circle>
+
+      <circle cx="120" cy="54" r="2.6" />
+      <circle cx="120" cy="46" r="2.6"><animate attributeName="opacity" values="0.4;1;0.4" dur="0.85s" repeatCount="indefinite" /></circle>
+      <circle cx="120" cy="38" r="2.6"><animate attributeName="opacity" values="0.15;1;0.15" dur="1.2s" repeatCount="indefinite" /></circle>
+
+      <circle cx="133" cy="54" r="2.6" />
+      <circle cx="133" cy="46" r="2.6"><animate attributeName="opacity" values="0.25;1;0.25" dur="1.0s" repeatCount="indefinite" /></circle>
+      <circle cx="133" cy="38" r="2.6"><animate attributeName="opacity" values="0.15;0.85;0.15" dur="0.8s" repeatCount="indefinite" /></circle>
+
+      <circle cx="146" cy="54" r="2.6" />
+      <circle cx="146" cy="46" r="2.6"><animate attributeName="opacity" values="0.2;1;0.2" dur="1.15s" repeatCount="indefinite" /></circle>
+      <circle cx="146" cy="38" r="2.6"><animate attributeName="opacity" values="0.15;0.8;0.15" dur="1.4s" repeatCount="indefinite" /></circle>
+    </g>
+    <text x="108" y="96" text-anchor="middle" fill="#F4F4F6" font-family="'Segoe UI', sans-serif" font-size="13" font-weight="600">05. LED Matrix</text>
+    <text x="108" y="114" text-anchor="middle" fill="#8C939E" font-family="'Consolas', monospace" font-size="11">118×34 px</text>
+  </g>
+</svg>

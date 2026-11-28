@@ -1,0 +1,6 @@
+{
+  "name": "TomFlow",
+  "description": "TomFlow Windows Bangla Push-to-Talk dictation software powered by Google Gemini API with 1-click PyInstaller EXE builder.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

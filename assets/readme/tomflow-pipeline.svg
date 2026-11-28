@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 240" width="100%" fill="none" role="img" aria-label="TomFlow End-to-End Architecture and Ordered Multi-API Fallback Cascade">
+  <rect x="1" y="1" width="1198" height="238" rx="14" fill="#111317" stroke="#272B35" stroke-width="1.5" />
+
+  <text x="28" y="34" fill="#F4F4F6" font-family="'Segoe UI', system-ui, sans-serif" font-size="15" font-weight="600">
+    Architecture Pipeline: Zero-Disk Audio + Ordered Multi-API Backup Cascade
+  </text>
+  <text x="1172" y="34" text-anchor="end" fill="#30A46C" font-family="'Consolas', monospace" font-size="11.5">
+    All Processing Strictly In-Memory (RAM)
+  </text>
+  <line x1="28" y1="48" x2="1172" y2="48" stroke="#232834" />
+
+  <!-- Connecting Lines -->
+  <line x1="274" y1="132" x2="318" y2="132" stroke="#363C4A" stroke-width="2" stroke-dasharray="4 4" />
+  <line x1="564" y1="132" x2="608" y2="132" stroke="#363C4A" stroke-width="2" stroke-dasharray="4 4" />
+  <line x1="882" y1="132" x2="926" y2="132" stroke="#363C4A" stroke-width="2" stroke-dasharray="4 4" />
+
+  <!-- Animated Signal Pulses Between Stages -->
+  <circle cy="132" r="4" fill="#E5484D">
+    <animate attributeName="cx" values="274;318" dur="1.2s" repeatCount="indefinite" />
+    <animate attributeName="opacity" values="1;0.3;1" dur="1.2s" repeatCount="indefinite" />
+  </circle>
+  <circle cy="132" r="4" fill="#30A46C">
+    <animate attributeName="cx" values="564;608" dur="1.2s" begin="0.3s" repeatCount="indefinite" />
+  </circle>
+  <circle cy="132" r="4" fill="#60A5FA">
+    <animate attributeName="cx" values="882;926" dur="1.2s" begin="0.6s" repeatCount="indefinite" />
+  </circle>
+
+  <!-- Node 1: Win32 Hook -->
+  <g transform="translate(28, 68)">
+    <rect x="0" y="0" width="246" height="142" rx="10" fill="#181B21" stroke="#272B35" />
+    <text x="16" y="26" fill="#E5484D" font-family="'Consolas', monospace" font-size="11" font-weight="600">01 · WIN32 HOOK</text>
+    <text x="16" y="50" fill="#F4F4F6" font-family="'Segoe UI', sans-serif" font-size="14" font-weight="600">hotkey_engine.py</text>
+    <text x="16" y="74" fill="#9BA1A6" font-family="'Segoe UI', sans-serif" font-size="12">Low-level WH_KEYBOARD_LL</text>
+    <text x="16" y="92" fill="#9BA1A6" font-family="'Segoe UI', sans-serif" font-size="12">Supports Hold &amp; Toggle modes</text>
+    <rect x="16" y="106" width="214" height="22" rx="5" fill="#111317" stroke="#272B35" />
+    <text x="26" y="121" fill="#C4C9D2" font-family="'Consolas', monospace" font-size="11">Ctrl+Space · Esc Cancel</text>
+  </g>
+
+  <!-- Node 2: Audio RAM -->
+  <g transform="translate(318, 68)">
+    <rect x="0" y="0" width="246" height="142" rx="10" fill="#181B21" stroke="#272B35" />
+    <text x="16" y="26" fill="#30A46C" font-family="'Consolas', monospace" font-size="11" font-weight="600">02 · RAM COMPRESSION</text>
+    <text x="16" y="50" fill="#F4F4F6" font-family="'Segoe UI', sans-serif" font-size="14" font-weight="600">audio_engine.py</text>
+    <text x="16" y="74" fill="#9BA1A6" font-family="'Segoe UI', sans-serif" font-size="12">16kHz Mono + Pause Compact</text>
+    <text x="16" y="92" fill="#9BA1A6" font-family="'Segoe UI', sans-serif" font-size="12">lameenc 40kbps MP3 in RAM</text>
+    <rect x="16" y="106" width="214" height="22" rx="5" fill="#111317" stroke="#272B35" />
+    <text x="26" y="121" fill="#30A46C" font-family="'Consolas', monospace" font-size="11">~84% smaller payload</text>
+  </g>
+
+  <!-- Node 3: Ordered Multi-API Cascade -->
+  <g transform="translate(608, 68)">
+    <rect x="0" y="0" width="274" height="142" rx="10" fill="#181B21" stroke="#E5484D" stroke-opacity="0.55" />
+    <text x="16" y="26" fill="#E5484D" font-family="'Consolas', monospace" font-size="11" font-weight="600">03 · ORDERED FALLBACK CHAIN</text>
+    <text x="16" y="50" fill="#F4F4F6" font-family="'Segoe UI', sans-serif" font-size="14" font-weight="600">gemini_engine.py</text>
+
+    <rect x="16" y="64" width="242" height="20" rx="4" fill="#111317" stroke="#30A46C" stroke-opacity="0.65" />
+    <text x="24" y="78" fill="#F4F4F6" font-family="'Consolas', monospace" font-size="10.5">#1 Active · Gemini / Primary</text>
+    <circle cx="246" cy="74" r="3" fill="#30A46C">
+      <animate attributeName="opacity" values="0.3;1;0.3" dur="1.4s" repeatCount="indefinite" />
+    </circle>
+
+    <rect x="16" y="88" width="242" height="20" rx="4" fill="#111317" stroke="#272B35" />
+    <text x="24" y="102" fill="#9BA1A6" font-family="'Consolas', monospace" font-size="10.5">#2 Backup · Newmesh / OpenRouter</text>
+
+    <rect x="16" y="112" width="242" height="20" rx="4" fill="#111317" stroke="#272B35" />
+    <text x="24" y="126" fill="#9BA1A6" font-family="'Consolas', monospace" font-size="10.5">#3+ Next Saved Profile on Error</text>
+  </g>
+
+  <!-- Node 4: Auto-Polish & Cursor Paste -->
+  <g transform="translate(926, 68)">
+    <rect x="0" y="0" width="246" height="142" rx="10" fill="#181B21" stroke="#272B35" />
+    <text x="16" y="26" fill="#60A5FA" font-family="'Consolas', monospace" font-size="11" font-weight="600">04 · POLISH &amp; PASTE</text>
+    <text x="16" y="50" fill="#F4F4F6" font-family="'Segoe UI', sans-serif" font-size="14" font-weight="600">DPAPI + Direct Cursor</text>
+    <text x="16" y="74" fill="#9BA1A6" font-family="'Segoe UI', sans-serif" font-size="12">Removes repeats &amp; stutters</text>
+    <text x="16" y="92" fill="#9BA1A6" font-family="'Segoe UI', sans-serif" font-size="12">Pastes &amp; restores clipboard</text>
+    <rect x="16" y="106" width="214" height="22" rx="5" fill="#111317" stroke="#272B35" />
+    <text x="26" y="121" fill="#C4C9D2" font-family="'Consolas', monospace" font-size="11">Bangla · Banglish · English</text>
+  </g>
+</svg>
